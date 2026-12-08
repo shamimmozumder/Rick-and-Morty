@@ -4,100 +4,104 @@ package com.sslwireless.rickandmorty
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.sslwireless.rickandmorty.presentation.viewmodel.SettingsViewModel
-import org.koin.androidx.viewmodel.ext.android.viewModel
+import androidx.lifecycle.lifecycleScope
+import com.sslwireless.rickandmorty.data.remote.CharacterDto
+import com.sslwireless.rickandmorty.data.repository.CharacterRepository
+import com.sslwireless.rickandmorty.presentation.components.CharacterImage
+import kotlinx.coroutines.launch
+import org.koin.android.ext.android.inject
 
 class MainActivity : ComponentActivity() {
 
-    private val settingsViewModel: SettingsViewModel by viewModel()
+    private val characterRepository: CharacterRepository by inject()
+
+    private var character by mutableStateOf<CharacterDto?>(null)
+    private var isLoading by mutableStateOf(true)
+    private var errorMessage by mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+
+        loadCharacter()
 
         setContent {
-            val theme by settingsViewModel.theme.collectAsState()
-            val viewType by settingsViewModel.viewType.collectAsState()
-
             MaterialTheme {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    SettingsTestScreen(
-                        theme = theme,
-                        viewType = viewType,
-                        onThemeChange = settingsViewModel::updateTheme,
-                        onViewTypeChange = settingsViewModel::updateViewType
-                    )
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(16.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+
+                        when {
+                            isLoading -> {
+                                CircularProgressIndicator()
+                                Text("Loading character...")
+                            }
+
+                            errorMessage != null -> {
+                                Text(errorMessage ?: "Something went wrong")
+                            }
+
+                            character != null -> {
+                                CharacterImage(
+                                    imageUrl = character!!.image,
+                                    characterName = character!!.name
+                                )
+
+                                Text(
+                                    text = character!!.name,
+                                    style = MaterialTheme.typography.headlineSmall
+                                )
+
+                                Text("Status: ${character!!.status}")
+                                Text("Species: ${character!!.species}")
+                            }
+                        }
+                    }
                 }
             }
         }
     }
-}
 
-@Composable
-fun SettingsTestScreen(
-    theme: String,
-    viewType: String,
-    onThemeChange: (String) -> Unit,
-    onViewTypeChange: (String) -> Unit
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(24.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text(
-            text = "Koin + DataStore Test",
-            style = MaterialTheme.typography.headlineSmall
-        )
+    private fun loadCharacter() {
+        lifecycleScope.launch {
+            try {
+                isLoading = true
+                errorMessage = null
 
-        Text(
-            text = "Selected Theme: $theme",
-            modifier = Modifier.padding(top = 24.dp)
-        )
+                val response = characterRepository.getCharacters(page = 1)
 
-        Button(onClick = { onThemeChange("LIGHT") }) {
-            Text("Light Theme")
-        }
+                character = response.results.firstOrNull()
 
-        Button(onClick = { onThemeChange("DARK") }) {
-            Text("Dark Theme")
-        }
+                if (character == null) {
+                    errorMessage = "No character found"
+                }
 
-        Button(onClick = { onThemeChange("SYSTEM") }) {
-            Text("System Default")
-        }
-
-        Text(
-            text = "Selected View: $viewType",
-            modifier = Modifier.padding(top = 24.dp)
-        )
-
-        Button(onClick = { onViewTypeChange("LIST") }) {
-            Text("List View")
-        }
-
-        Button(onClick = { onViewTypeChange("GRID") }) {
-            Text("Grid View")
+            } catch (e: Exception) {
+                errorMessage = "Failed to load character: ${e.message}"
+            } finally {
+                isLoading = false
+            }
         }
     }
 }
