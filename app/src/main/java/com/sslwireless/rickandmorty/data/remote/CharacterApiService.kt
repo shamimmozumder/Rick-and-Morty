@@ -9,13 +9,15 @@ interface CharacterApiService {
 
     @GET("character")
     suspend fun getCharacters(
-        @Query("page") page: Int
+        @Query("page") page: Int,
+        @Query("status") status: String? = null
     ): CharacterResponse
 
     @GET("character")
     suspend fun searchCharacters(
         @Query("name") name: String,
-        @Query("page") page: Int
+        @Query("page") page: Int,
+        @Query("status") status: String? = null
     ): CharacterResponse
 
     @GET("character/{id}")

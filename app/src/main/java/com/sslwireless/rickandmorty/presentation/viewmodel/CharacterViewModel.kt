@@ -8,36 +8,51 @@ import androidx.paging.cachedIn
 import com.sslwireless.rickandmorty.data.remote.CharacterDto
 import com.sslwireless.rickandmorty.data.repository.CharacterRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.Flow
 
-@OptIn(ExperimentalCoroutinesApi::class)
+@OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
 class CharacterViewModel(
     private val characterRepository: CharacterRepository
 ) : ViewModel() {
 
-    // Stores the current search text
     private val searchQuery = MutableStateFlow("")
 
-    // Exposes the current search text to UI
-    val currentSearchQuery = searchQuery
+    val currentSearchQuery = searchQuery.asStateFlow()
 
-    // Loads characters according to the search query
-    val characters: Flow<PagingData<CharacterDto>> =
-        searchQuery
-            .flatMapLatest { query ->
+    private val statusFilter = MutableStateFlow<String?>(null)
 
-                characterRepository.getCharactersPaging(
-                    searchQuery = query.takeIf {
-                        it.isNotBlank()
-                    }
-                )
-            }
-            .cachedIn(viewModelScope)
+    val currentStatusFilter = statusFilter.asStateFlow()
 
-    // Updates search text
+    val characters = combine(
+        searchQuery.debounce(400),
+        statusFilter
+    ) { query, status ->
+
+        query.trim() to status
+
+    }.distinctUntilChanged()
+
+        .flatMapLatest { (query, status) ->
+
+            characterRepository.getCharactersPaging(
+                searchQuery = query.takeIf { it.isNotBlank() },
+                statusFilter = status
+            )
+        }
+
+        .cachedIn(viewModelScope)
+
     fun updateSearchQuery(query: String) {
         searchQuery.value = query
+    }
+
+    fun updateStatusFilter(status: String?) {
+        statusFilter.value = status
     }
 }

@@ -14,23 +14,23 @@ class CharacterRepository(
     private val apiService: CharacterApiService
 ) {
 
-    suspend fun getCharacters(page: Int): CharacterResponse {
-        return apiService.getCharacters(page)
-    }
+    suspend fun getCharacters(page: Int): CharacterResponse =
+        apiService.getCharacters(page)
 
     suspend fun searchCharacters(
         name: String,
         page: Int
-    ): CharacterResponse {
-        return apiService.searchCharacters(name, page)
-    }
+    ): CharacterResponse =
+        apiService.searchCharacters(name, page)
 
-    suspend fun getCharacterDetails(characterId: Int): CharacterDto {
-        return apiService.getCharacterDetails(characterId)
-    }
+    suspend fun getCharacterDetails(
+        characterId: Int
+    ): CharacterDto =
+        apiService.getCharacterDetails(characterId)
 
     fun getCharactersPaging(
-        searchQuery: String? = null
+        searchQuery: String? = null,
+        statusFilter: String? = null
     ): Flow<PagingData<CharacterDto>> {
 
         return Pager(
@@ -41,7 +41,11 @@ class CharacterRepository(
                 enablePlaceholders = false
             ),
             pagingSourceFactory = {
-                CharacterPagingSource(apiService, searchQuery)
+                CharacterPagingSource(
+                    apiService = apiService,
+                    searchQuery = searchQuery,
+                    statusFilter = statusFilter
+                )
             }
         ).flow
     }
