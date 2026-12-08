@@ -25,6 +25,7 @@ import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.annotation.RootGraph
 import com.sslwireless.rickandmorty.presentation.components.CharacterImage
 import com.sslwireless.rickandmorty.presentation.viewmodel.CharacterDetailsViewModel
+import com.sslwireless.rickandmorty.presentation.viewmodel.FavoriteViewModel
 import org.koin.androidx.compose.koinViewModel
 
 @Destination<RootGraph>
@@ -33,10 +34,15 @@ fun CharacterDetailsScreen(
     characterId: Int
 ) {
     val viewModel: CharacterDetailsViewModel = koinViewModel()
+    val favoriteViewModel: FavoriteViewModel = koinViewModel()
 
     val character by viewModel.character.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
     val error by viewModel.error.collectAsState()
+
+    val isFavorite by favoriteViewModel
+        .isFavorite(characterId)
+        .collectAsState(initial = false)
 
     LaunchedEffect(characterId) {
         viewModel.loadCharacterDetails(characterId)
@@ -47,8 +53,7 @@ fun CharacterDetailsScreen(
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(20.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Top
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
             text = "Character Details",
@@ -100,6 +105,23 @@ fun CharacterDetailsScreen(
                 DetailItem("Gender", currentCharacter.gender)
                 DetailItem("Origin", currentCharacter.origin.name)
                 DetailItem("Location", currentCharacter.location.name)
+
+                Spacer(modifier = Modifier.height(20.dp))
+
+                Button(
+                    onClick = {
+                        favoriteViewModel.toggleFavorite(currentCharacter)
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = if (isFavorite) {
+                            "♥ Remove from Favorites"
+                        } else {
+                            "♡ Add to Favorites"
+                        }
+                    )
+                }
             }
         }
     }

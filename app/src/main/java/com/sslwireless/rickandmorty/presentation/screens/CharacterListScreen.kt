@@ -13,6 +13,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,11 +31,11 @@ import com.sslwireless.rickandmorty.presentation.viewmodel.CharacterViewModel
 @Composable
 fun CharacterListScreen(
     viewModel: CharacterViewModel,
-    onCharacterClick: (CharacterDto) -> Unit
+    onCharacterClick: (CharacterDto) -> Unit,
+    onFavoritesClick: () -> Unit,
+    onSettingsClick: () -> Unit
 ) {
-
     val characters = viewModel.characters.collectAsLazyPagingItems()
-
     val searchQuery by viewModel.currentSearchQuery.collectAsState()
 
     Column(
@@ -62,8 +63,25 @@ fun CharacterListScreen(
             singleLine = true
         )
 
+        // Favorites navigation button
+        Button(
+            onClick = onFavoritesClick,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("My Favorites")
+        }
+
+        // Settings navigation button
+        OutlinedButton(
+            onClick = onSettingsClick,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Settings")
+        }
+
         when {
 
+            // Initial loading
             characters.loadState.refresh is LoadState.Loading -> {
                 Column(
                     modifier = Modifier.fillMaxSize(),
@@ -75,6 +93,7 @@ fun CharacterListScreen(
                 }
             }
 
+            // Initial loading error
             characters.loadState.refresh is LoadState.Error -> {
                 Column(
                     modifier = Modifier.fillMaxSize(),
@@ -93,6 +112,7 @@ fun CharacterListScreen(
                 }
             }
 
+            // Character list
             else -> {
 
                 if (characters.itemCount == 0) {
@@ -140,13 +160,13 @@ fun CharacterListScreen(
                                         )
 
                                         Text("Status: ${character.status}")
-
                                         Text("Species: ${character.species}")
                                     }
                                 }
                             }
                         }
 
+                        // Next page loading
                         if (characters.loadState.append is LoadState.Loading) {
                             item {
                                 CircularProgressIndicator(
@@ -155,6 +175,7 @@ fun CharacterListScreen(
                             }
                         }
 
+                        // Next page error
                         if (characters.loadState.append is LoadState.Error) {
                             item {
                                 Button(
