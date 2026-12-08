@@ -83,4 +83,7 @@ dependencies {
 
 // Compose Debug Tools
     debugImplementation(libs.androidx.compose.ui.tooling)
+    // Retrofit
+    implementation(libs.retrofit)
+    implementation(libs.retrofit.converter.gson)
 }
