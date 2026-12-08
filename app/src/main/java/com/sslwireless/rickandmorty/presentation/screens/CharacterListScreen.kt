@@ -9,11 +9,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,61 +28,42 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import com.sslwireless.rickandmorty.data.remote.CharacterDto
 import com.sslwireless.rickandmorty.presentation.components.CharacterImage
 import com.sslwireless.rickandmorty.presentation.viewmodel.CharacterViewModel
+import com.sslwireless.rickandmorty.presentation.viewmodel.SettingsViewModel
+import org.koin.androidx.compose.koinViewModel
 
 @Composable
 fun CharacterListScreen(
     viewModel: CharacterViewModel,
-    onCharacterClick: (CharacterDto) -> Unit,
-    onFavoritesClick: () -> Unit,
-    onSettingsClick: () -> Unit
+    onCharacterClick: (CharacterDto) -> Unit
 ) {
     val characters = viewModel.characters.collectAsLazyPagingItems()
     val searchQuery by viewModel.currentSearchQuery.collectAsState()
 
+    val settingsViewModel: SettingsViewModel = koinViewModel()
+    val viewType by settingsViewModel.viewType.collectAsState()
+
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(16.dp)
+            .padding(horizontal = 16.dp)
     ) {
-
         Text(
             text = "Rick and Morty Characters",
-            style = MaterialTheme.typography.headlineSmall
+            style = MaterialTheme.typography.headlineSmall,
+            modifier = Modifier.padding(top = 16.dp)
         )
 
         OutlinedTextField(
             value = searchQuery,
-            onValueChange = {
-                viewModel.updateSearchQuery(it)
-            },
+            onValueChange = { viewModel.updateSearchQuery(it) },
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(vertical = 12.dp),
-            label = {
-                Text("Search characters")
-            },
+            label = { Text("Search characters") },
             singleLine = true
         )
 
-        // Favorites navigation button
-        Button(
-            onClick = onFavoritesClick,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text("My Favorites")
-        }
-
-        // Settings navigation button
-        OutlinedButton(
-            onClick = onSettingsClick,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text("Settings")
-        }
-
         when {
-
-            // Initial loading
             characters.loadState.refresh is LoadState.Loading -> {
                 Column(
                     modifier = Modifier.fillMaxSize(),
@@ -93,7 +75,6 @@ fun CharacterListScreen(
                 }
             }
 
-            // Initial loading error
             characters.loadState.refresh is LoadState.Error -> {
                 Column(
                     modifier = Modifier.fillMaxSize(),
@@ -102,71 +83,42 @@ fun CharacterListScreen(
                 ) {
                     Text("Failed to load characters")
 
-                    Button(
-                        onClick = {
-                            characters.retry()
-                        }
-                    ) {
+                    Button(onClick = { characters.retry() }) {
                         Text("Retry")
                     }
                 }
             }
 
-            // Character list
+            characters.itemCount == 0 -> {
+                Column(
+                    modifier = Modifier.fillMaxSize(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Text("No characters found.")
+                }
+            }
+
             else -> {
-
-                if (characters.itemCount == 0) {
-                    Text(
-                        text = "No characters found.",
-                        modifier = Modifier.padding(16.dp)
-                    )
-                } else {
-
-                    LazyColumn(
+                if (viewType == "GRID") {
+                    LazyVerticalGrid(
+                        columns = GridCells.Fixed(2),
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-
-                        items(
-                            count = characters.itemCount
-                        ) { index ->
-
+                        items(characters.itemCount) { index ->
                             val character = characters[index]
 
                             if (character != null) {
-
-                                Card(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clickable {
-                                            onCharacterClick(character)
-                                        }
-                                ) {
-
-                                    Column(
-                                        modifier = Modifier.padding(12.dp),
-                                        horizontalAlignment = Alignment.CenterHorizontally
-                                    ) {
-
-                                        CharacterImage(
-                                            imageUrl = character.image,
-                                            characterName = character.name
-                                        )
-
-                                        Text(
-                                            text = character.name,
-                                            style = MaterialTheme.typography.titleMedium
-                                        )
-
-                                        Text("Status: ${character.status}")
-                                        Text("Species: ${character.species}")
-                                    }
-                                }
+                                CharacterCard(
+                                    character = character,
+                                    onClick = { onCharacterClick(character) }
+                                )
                             }
                         }
 
-                        // Next page loading
                         if (characters.loadState.append is LoadState.Loading) {
                             item {
                                 CircularProgressIndicator(
@@ -175,13 +127,43 @@ fun CharacterListScreen(
                             }
                         }
 
-                        // Next page error
+                        if (characters.loadState.append is LoadState.Error) {
+                            item {
+                                Button(onClick = { characters.retry() }) {
+                                    Text("Retry")
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        items(characters.itemCount) { index ->
+                            val character = characters[index]
+
+                            if (character != null) {
+                                CharacterCard(
+                                    character = character,
+                                    onClick = { onCharacterClick(character) }
+                                )
+                            }
+                        }
+
+                        if (characters.loadState.append is LoadState.Loading) {
+                            item {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.padding(16.dp)
+                                )
+                            }
+                        }
+
                         if (characters.loadState.append is LoadState.Error) {
                             item {
                                 Button(
-                                    onClick = {
-                                        characters.retry()
-                                    },
+                                    onClick = { characters.retry() },
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     Text("Load more - Retry")
@@ -191,6 +173,36 @@ fun CharacterListScreen(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun CharacterCard(
+    character: CharacterDto,
+    onClick: () -> Unit
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onClick() }
+    ) {
+        Column(
+            modifier = Modifier.padding(12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            CharacterImage(
+                imageUrl = character.image,
+                characterName = character.name
+            )
+
+            Text(
+                text = character.name,
+                style = MaterialTheme.typography.titleMedium
+            )
+
+            Text("Status: ${character.status}")
+            Text("Species: ${character.species}")
         }
     }
 }
