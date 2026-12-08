@@ -39,5 +39,30 @@ data class CharacterDto(
     val species: String,
 
     @SerializedName("image")
-    val image: String
+    val image: String,
+
+    @SerializedName("gender")
+    val gender: String,
+
+    @SerializedName("origin")
+    val origin: CharacterOrigin,
+
+    @SerializedName("location")
+    val location: CharacterLocation
+)
+
+data class CharacterOrigin(
+    @SerializedName("name")
+    val name: String,
+
+    @SerializedName("url")
+    val url: String
+)
+
+data class CharacterLocation(
+    @SerializedName("name")
+    val name: String,
+
+    @SerializedName("url")
+    val url: String
 )

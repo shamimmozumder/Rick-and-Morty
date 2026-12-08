@@ -25,6 +25,10 @@ class CharacterRepository(
         return apiService.searchCharacters(name, page)
     }
 
+    suspend fun getCharacterDetails(characterId: Int): CharacterDto {
+        return apiService.getCharacterDetails(characterId)
+    }
+
     fun getCharactersPaging(
         searchQuery: String? = null
     ): Flow<PagingData<CharacterDto>> {
@@ -37,10 +41,7 @@ class CharacterRepository(
                 enablePlaceholders = false
             ),
             pagingSourceFactory = {
-                CharacterPagingSource(
-                    apiService = apiService,
-                    searchQuery = searchQuery
-                )
+                CharacterPagingSource(apiService, searchQuery)
             }
         ).flow
     }

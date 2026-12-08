@@ -8,6 +8,7 @@ import com.sslwireless.rickandmorty.data.preferences.PreferencesManager
 import com.sslwireless.rickandmorty.data.remote.CharacterApiService
 import com.sslwireless.rickandmorty.data.repository.CharacterRepository
 import com.sslwireless.rickandmorty.data.repository.FavoriteRepository
+import com.sslwireless.rickandmorty.presentation.viewmodel.CharacterDetailsViewModel
 import com.sslwireless.rickandmorty.presentation.viewmodel.CharacterViewModel
 import com.sslwireless.rickandmorty.presentation.viewmodel.FavoriteViewModel
 import com.sslwireless.rickandmorty.presentation.viewmodel.SettingsViewModel
@@ -74,5 +75,10 @@ val appModule = module {
     // Character ViewModel - Paging 3
     viewModel {
         CharacterViewModel(get())
+    }
+
+    // Character Details ViewModel
+    viewModel {
+        CharacterDetailsViewModel(get())
     }
 }
