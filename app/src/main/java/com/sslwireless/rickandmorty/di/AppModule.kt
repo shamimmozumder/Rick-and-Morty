@@ -8,6 +8,7 @@ import com.sslwireless.rickandmorty.data.preferences.PreferencesManager
 import com.sslwireless.rickandmorty.data.remote.CharacterApiService
 import com.sslwireless.rickandmorty.data.repository.CharacterRepository
 import com.sslwireless.rickandmorty.data.repository.FavoriteRepository
+import com.sslwireless.rickandmorty.presentation.viewmodel.CharacterViewModel
 import com.sslwireless.rickandmorty.presentation.viewmodel.FavoriteViewModel
 import com.sslwireless.rickandmorty.presentation.viewmodel.SettingsViewModel
 import org.koin.android.ext.koin.androidContext
@@ -31,7 +32,7 @@ val appModule = module {
         get<Retrofit>().create(CharacterApiService::class.java)
     }
 
-    // API Repository
+    // Character Repository
     single {
         CharacterRepository(get())
     }
@@ -68,5 +69,10 @@ val appModule = module {
     // Favorite ViewModel
     viewModel {
         FavoriteViewModel(get())
+    }
+
+    // Character ViewModel - Paging 3
+    viewModel {
+        CharacterViewModel(get())
     }
 }
