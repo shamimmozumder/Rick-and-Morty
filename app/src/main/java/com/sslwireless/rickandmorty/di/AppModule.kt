@@ -1,10 +1,14 @@
 
 package com.sslwireless.rickandmorty.di
 
-import android.content.Context
+import androidx.room.Room
+import com.sslwireless.rickandmorty.data.local.CharacterDatabase
+import com.sslwireless.rickandmorty.data.local.dao.CharacterDao
 import com.sslwireless.rickandmorty.data.preferences.PreferencesManager
 import com.sslwireless.rickandmorty.data.remote.CharacterApiService
 import com.sslwireless.rickandmorty.data.repository.CharacterRepository
+import com.sslwireless.rickandmorty.data.repository.FavoriteRepository
+import com.sslwireless.rickandmorty.presentation.viewmodel.FavoriteViewModel
 import com.sslwireless.rickandmorty.presentation.viewmodel.SettingsViewModel
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.dsl.viewModel
@@ -27,7 +31,7 @@ val appModule = module {
         get<Retrofit>().create(CharacterApiService::class.java)
     }
 
-    // Repository
+    // API Repository
     single {
         CharacterRepository(get())
     }
@@ -40,5 +44,29 @@ val appModule = module {
     // Settings ViewModel
     viewModel {
         SettingsViewModel(get())
+    }
+
+    // Room Database
+    single {
+        Room.databaseBuilder(
+            androidContext(),
+            CharacterDatabase::class.java,
+            "rick_and_morty_database"
+        ).build()
+    }
+
+    // Character DAO
+    single<CharacterDao> {
+        get<CharacterDatabase>().characterDao()
+    }
+
+    // Favorite Repository
+    single {
+        FavoriteRepository(get())
+    }
+
+    // Favorite ViewModel
+    viewModel {
+        FavoriteViewModel(get())
     }
 }

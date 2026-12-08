@@ -8,10 +8,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -22,12 +24,15 @@ import androidx.lifecycle.lifecycleScope
 import com.sslwireless.rickandmorty.data.remote.CharacterDto
 import com.sslwireless.rickandmorty.data.repository.CharacterRepository
 import com.sslwireless.rickandmorty.presentation.components.CharacterImage
+import com.sslwireless.rickandmorty.presentation.viewmodel.FavoriteViewModel
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
+import org.koin.androidx.viewmodel.ext.android.viewModel
 
 class MainActivity : ComponentActivity() {
 
     private val characterRepository: CharacterRepository by inject()
+    private val favoriteViewModel: FavoriteViewModel by viewModel()
 
     private var character by mutableStateOf<CharacterDto?>(null)
     private var isLoading by mutableStateOf(true)
@@ -39,6 +44,8 @@ class MainActivity : ComponentActivity() {
         loadCharacter()
 
         setContent {
+            val favorites by favoriteViewModel.favorites.collectAsState()
+
             MaterialTheme {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
@@ -63,18 +70,51 @@ class MainActivity : ComponentActivity() {
                             }
 
                             character != null -> {
+                                val currentCharacter = character!!
+
+                                val isFavorite by favoriteViewModel
+                                    .isFavorite(currentCharacter.id)
+                                    .collectAsState(initial = false)
+
                                 CharacterImage(
-                                    imageUrl = character!!.image,
-                                    characterName = character!!.name
+                                    imageUrl = currentCharacter.image,
+                                    characterName = currentCharacter.name
                                 )
 
                                 Text(
-                                    text = character!!.name,
+                                    text = currentCharacter.name,
                                     style = MaterialTheme.typography.headlineSmall
                                 )
 
-                                Text("Status: ${character!!.status}")
-                                Text("Species: ${character!!.species}")
+                                Text("Status: ${currentCharacter.status}")
+                                Text("Species: ${currentCharacter.species}")
+
+                                Button(
+                                    onClick = {
+                                        favoriteViewModel.toggleFavorite(
+                                            currentCharacter
+                                        )
+                                    }
+                                ) {
+                                    Text(
+                                        if (isFavorite) {
+                                            "Remove from Favorites"
+                                        } else {
+                                            "Add to Favorites"
+                                        }
+                                    )
+                                }
+
+                                Text("Saved Favorites: ${favorites.size}")
+
+                                Text(
+                                    text = "Favorite Characters",
+                                    style = MaterialTheme.typography.titleMedium
+                                )
+
+                                favorites.forEach { favorite ->
+                                    Text(favorite.name)
+                                }
                             }
                         }
                     }
