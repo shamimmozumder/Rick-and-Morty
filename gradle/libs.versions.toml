@@ -11,6 +11,7 @@ appcompat = "1.6.1"
 material = "1.10.0"
 activity = "1.13.0"
 constraintlayout = "2.1.4"
+coroutines = "1.10.2"
 
 # Jetpack Compose
 composeBom = "2025.12.00"
@@ -30,6 +31,7 @@ retrofit = { group = "com.squareup.retrofit2", name = "retrofit", version.ref = 
 
 # Gson Converter
 retrofit-converter-gson = { group = "com.squareup.retrofit2", name = "converter-gson", version.ref = "retrofit" }
+kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "coroutines" }
 
 # Testing
 junit = { group = "junit", name = "junit", version.ref = "junit" }

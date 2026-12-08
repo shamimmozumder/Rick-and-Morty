@@ -17,16 +17,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.sslwireless.rickandmorty.data.remote.CharacterResponse
-import com.sslwireless.rickandmorty.data.remote.RetrofitInstance
+import androidx.lifecycle.lifecycleScope
 import com.sslwireless.rickandmorty.data.repository.CharacterRepository
-import retrofit2.Call
-import retrofit2.Callback
-import retrofit2.Response
+import com.sslwireless.rickandmorty.data.remote.RetrofitInstance
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
 
-    private val characterText = mutableStateOf("Loading characters...")
+    private val characterText =
+        mutableStateOf("Loading characters...")
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -34,33 +33,21 @@ class MainActivity : ComponentActivity() {
 
         val repository = CharacterRepository(RetrofitInstance.api)
 
-        repository.getCharacters(page = 1)
-            .enqueue(object : Callback<CharacterResponse> {
+        lifecycleScope.launch {
+            try {
+                val response = repository.getCharacters(page = 1)
 
-                override fun onResponse(
-                    call: Call<CharacterResponse>,
-                    response: Response<CharacterResponse>
-                ) {
-                    if (response.isSuccessful) {
-                        val firstCharacter =
-                            response.body()?.results?.firstOrNull()
+                val firstCharacter = response.results.firstOrNull()
 
-                        characterText.value = firstCharacter?.let {
-                            "Name: ${it.name}\nStatus: ${it.status}\nSpecies: ${it.species}"
-                        } ?: "No characters found"
-                    } else {
-                        characterText.value = "API Error: ${response.code()}"
-                    }
-                }
+                characterText.value = firstCharacter?.let {
+                    "Name: ${it.name}\nStatus: ${it.status}\nSpecies: ${it.species}"
+                } ?: "No characters found"
 
-                override fun onFailure(
-                    call: Call<CharacterResponse>,
-                    t: Throwable
-                ) {
-                    characterText.value =
-                        "Network Error: ${t.localizedMessage ?: "Unknown error"}"
-                }
-            })
+            } catch (exception: Exception) {
+                characterText.value =
+                    "Error: ${exception.localizedMessage ?: "Unknown error"}"
+            }
+        }
 
         setContent {
             MaterialTheme {
