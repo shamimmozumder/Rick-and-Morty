@@ -1,6 +1,7 @@
 
 package com.sslwireless.rickandmorty.presentation.screens
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -8,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
@@ -23,13 +23,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
+import com.sslwireless.rickandmorty.data.remote.CharacterDto
 import com.sslwireless.rickandmorty.presentation.components.CharacterImage
 import com.sslwireless.rickandmorty.presentation.viewmodel.CharacterViewModel
 
 @Composable
 fun CharacterListScreen(
-    viewModel: CharacterViewModel
+    viewModel: CharacterViewModel,
+    onCharacterClick: (CharacterDto) -> Unit
 ) {
+
     val characters = viewModel.characters.collectAsLazyPagingItems()
 
     val searchQuery by viewModel.currentSearchQuery.collectAsState()
@@ -60,6 +63,7 @@ fun CharacterListScreen(
         )
 
         when {
+
             characters.loadState.refresh is LoadState.Loading -> {
                 Column(
                     modifier = Modifier.fillMaxSize(),
@@ -80,7 +84,9 @@ fun CharacterListScreen(
                     Text("Failed to load characters")
 
                     Button(
-                        onClick = { characters.retry() }
+                        onClick = {
+                            characters.retry()
+                        }
                     ) {
                         Text("Retry")
                     }
@@ -88,12 +94,14 @@ fun CharacterListScreen(
             }
 
             else -> {
+
                 if (characters.itemCount == 0) {
                     Text(
                         text = "No characters found.",
                         modifier = Modifier.padding(16.dp)
                     )
                 } else {
+
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(vertical = 8.dp),
@@ -107,13 +115,20 @@ fun CharacterListScreen(
                             val character = characters[index]
 
                             if (character != null) {
+
                                 Card(
-                                    modifier = Modifier.fillMaxWidth()
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable {
+                                            onCharacterClick(character)
+                                        }
                                 ) {
+
                                     Column(
                                         modifier = Modifier.padding(12.dp),
                                         horizontalAlignment = Alignment.CenterHorizontally
                                     ) {
+
                                         CharacterImage(
                                             imageUrl = character.image,
                                             characterName = character.name
@@ -125,6 +140,7 @@ fun CharacterListScreen(
                                         )
 
                                         Text("Status: ${character.status}")
+
                                         Text("Species: ${character.species}")
                                     }
                                 }
@@ -134,10 +150,7 @@ fun CharacterListScreen(
                         if (characters.loadState.append is LoadState.Loading) {
                             item {
                                 CircularProgressIndicator(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(16.dp)
-                                        .then(Modifier)
+                                    modifier = Modifier.padding(16.dp)
                                 )
                             }
                         }
@@ -145,7 +158,9 @@ fun CharacterListScreen(
                         if (characters.loadState.append is LoadState.Error) {
                             item {
                                 Button(
-                                    onClick = { characters.retry() },
+                                    onClick = {
+                                        characters.retry()
+                                    },
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     Text("Load more - Retry")
